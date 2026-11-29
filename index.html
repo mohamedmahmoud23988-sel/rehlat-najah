@@ -871,7 +871,12 @@
   <div id="toast" class="toast"></div>
 
   <!-- الترتيب مهم: الإعدادات والأدوات الأول، والتشغيل في الآخر -->
+  <!-- Firebase: الدخول + حفظ البيانات أونلاين (عشان نفس الحساب يشتغل على الكمبيوتر والموبايل) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="js/session.js"></script> <!-- لازم يبقى الأول: بيفصل بيانات كل حساب -->
+  <script src="js/cloud.js"></script>
   <script src="js/config.js"></script>
   <script src="js/core.js"></script>
   <script src="js/profile-extra.js"></script>

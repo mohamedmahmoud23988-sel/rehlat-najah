@@ -24,6 +24,7 @@ if (!CURRENT_UID) {
         </div>
         <p class="error" id="liError"></p>
         <button type="submit" class="btn btn-primary btn-block">دخول</button>
+        <p class="auth-switch"><button type="button" class="auth-link" id="toForgot">نسيت الباسورد؟</button></p>
         <p class="auth-switch">مستخدم جديد؟ <button type="button" class="auth-link" id="toRegister">سجّل حساب جديد</button></p>
       </form>
 
@@ -73,7 +74,7 @@ if (!CURRENT_UID) {
         <p class="auth-switch">عندك حساب؟ <button type="button" class="auth-link" id="toLogin">ادخل</button></p>
       </form>
 
-      <p class="auth-note">🔒 الباسورد بيتحفظ متشفّر على الجهاز ده.</p>
+      <p class="auth-note">${CLOUD ? "☁️ بياناتك بتتحفظ أونلاين على حسابك — ادخل بنفس الإيميل من الكمبيوتر أو الموبايل وهتلاقيها." : "🔒 الباسورد بيتحفظ متشفّر على الجهاز ده."}</p>
       <p class="auth-note auth-copy">© <span class="copy-year">2026</span> <strong>Mohamed Mahmoud</strong> — رحلة نجاح. جميع الحقوق محفوظة.</p>
     </div>`;
   document.body.appendChild(gate);
@@ -86,9 +87,20 @@ if (!CURRENT_UID) {
     (on ? $("rgEmail") : $("liEmail")).focus();
   };
   // أول مرة خالص (مفيش ولا حساب) نفتح التسجيل على طول
-  showRegister(!loadUsers().length);
+  showRegister(!CLOUD && !loadUsers().length);
   $("toRegister").addEventListener("click", () => showRegister(true));
   $("toLogin").addEventListener("click", () => showRegister(false));
+  // نسيت الباسورد: Firebase بيبعت رسالة على الإيميل فيها لينك لباسورد جديد
+  $("toForgot").addEventListener("click", async () => {
+    const email = $("liEmail").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("liEmail").classList.add("invalid"); $("liError").textContent = "اكتب الإيميل بتاعك فوق الأول، وبعدين دوس «نسيت الباسورد؟»"; $("liEmail").focus(); return; }
+    if (!CLOUD) { $("liError").textContent = "استرجاع الباسورد بيشتغل من النسخة اللي على النت بس"; return; }
+    try {
+      await cloudResetPassword(email);
+      $("liError").textContent = "";
+      alert("📧 لو الإيميل ده متسجّل عندنا، هتوصلك رسالة فيها لينك تعمل منه باسورد جديد.\n(بص في Spam لو ما لقيتهاش)");
+    } catch (ex) { $("liError").textContent = ex.message; }
+  });
   gate.addEventListener("input", e => e.target.classList.remove("invalid"));
 
   // --- الدخول ---

@@ -1,6 +1,6 @@
 // تشغيل البرنامج من غير نت + تثبيته كتطبيق
 // كل ما نعدّل في البرنامج بنغيّر رقم النسخة، فالموبايل ينزّل الجديد لوحده
-const VERSION = "rehlat-najah-20261117-1841";
+const VERSION = "rehlat-najah-20261129-cloud1";
 const FILES = [
   "./",
   "index.html",
@@ -33,6 +33,7 @@ const FILES = [
   "js/aspect-page.js",
   "js/auth-ui.js",
   "js/backup.js",
+  "js/cloud.js",
   "js/config.js",
   "js/core.js",
   "js/dashboard.js",
@@ -79,6 +80,10 @@ self.addEventListener("activate", e => {
 // الملفات من الذاكرة الأول (سريع ومن غير نت)، ومع وجود نت بنحدّثها في الخلفية
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Firebase (الدخول وقاعدة البيانات) بيتعامل لوحده — بنحفظ بس ملفات البرنامج ومكتبة Firebase
+  const url = new URL(e.request.url);
+  const isSdk = url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/");
+  if (url.origin !== location.origin && !isSdk) return;
   e.respondWith(
     caches.open(VERSION).then(async cache => {
       const cached = await cache.match(e.request, { ignoreSearch: true });

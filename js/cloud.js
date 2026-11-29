@@ -153,6 +153,8 @@ if (CLOUD) {
       catch (e2) { throw cloudErr(e2, e2.code === "auth/email-already-in-use" ? "الباسورد غلط" : undefined); }
     }
     const u = cloudLocalRecord(cred.user);
+    // لو الحساب لسه مستني موافقة المدير، بيدخل على شاشة الانتظار (والمزامنة بتحصل بعد الموافقة)
+    if ((await cloudApproval(cred.user)) !== "approved") return u;
     try { await cloudInitialSync(u.id); } catch (ex) { console.warn(ex); throw new Error("ما قدرناش نجيب بياناتك من النت — اتأكد من الإنترنت وجرّب تاني"); }
     return u;
   };
@@ -193,6 +195,9 @@ if (CLOUD && CURRENT_UID) {
   const off = fbAuth.onAuthStateChanged(async fu => {
     off();
     if (!fu || fu.uid !== uid) { rawStore.remove(AUTH_SESSION_KEY); location.reload(); return; } // لازم يدخل بالحساب الأونلاين
+    const st = await cloudApproval(fu);
+    if (st === "pending" || st === "rejected") { showApprovalGate(fu, st); return; }
+    if (isAdminUid(uid)) cloudAdminInit();
     try { if (!rawStore.get(syncedFlag(uid))) { await cloudInitialSync(uid); location.reload(); return; } } catch (e) { console.warn(e); }
     const pre = userPrefix(uid);
     kvCol(uid).onSnapshot(snap => {

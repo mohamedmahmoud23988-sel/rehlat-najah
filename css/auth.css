@@ -50,3 +50,23 @@ html.auth-locked body { padding: 0 !important; }
 .acc-pass form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .acc-pass input { font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
 .acc-pass .btn-sm { flex: none; align-self: flex-start; }
+
+/* ===== موافقة المدير ===== */
+.appr-card { text-align: center; }
+.appr-ico { font-size: 3rem; line-height: 1; margin-bottom: 8px; }
+.appr-card p { margin: 8px 0; line-height: 1.8; }
+.appr-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+#hdrAppr { position: relative; font: inherit; cursor: pointer; }
+.appr-badge { position: absolute; top: -4px; left: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--error, #c0392b); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.appr-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; overflow-y: auto; }
+.appr-panel { width: 100%; max-width: 640px; padding: 20px; }
+.appr-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.appr-head h2 { font-size: 1.15rem; color: var(--primary); margin: 0; }
+.appr-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--border, rgba(0, 0, 0, .08)); }
+.appr-who { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.appr-st { font-size: .85rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .06); }
+.appr-st.st-pending { background: #fff3d6; color: #8a5a00; }
+.appr-st.st-ok { background: #e3f6e8; color: #1d7a3a; }
+.appr-st.st-off { background: #fde4e4; color: #a12626; }
+.appr-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.appr-empty { text-align: center; padding: 20px 0; color: var(--muted, #777); }

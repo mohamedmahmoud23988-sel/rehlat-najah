@@ -1,6 +1,6 @@
 // تشغيل البرنامج من غير نت + تثبيته كتطبيق
 // كل ما نعدّل في البرنامج بنغيّر رقم النسخة، فالموبايل ينزّل الجديد لوحده
-const VERSION = "rehlat-najah-20261129-cloud1";
+const VERSION = "rehlat-najah-20261129-appr1";
 const FILES = [
   "./",
   "index.html",
@@ -30,6 +30,7 @@ const FILES = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",
+  "js/approvals.js",
   "js/aspect-page.js",
   "js/auth-ui.js",
   "js/backup.js",

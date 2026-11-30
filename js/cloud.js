@@ -14,7 +14,7 @@ const FB_CONFIG = {
   appId: "1:359930649981:web:ec38308fa7a5ceb3164014",
 };
 const CLOUD = typeof firebase !== "undefined" && location.protocol.startsWith("http");
-const SYNC_SKIP = ["sidebarHidden"];                 // إعدادات خاصة بكل جهاز
+const SYNC_SKIP = ["sidebarHidden", "backupReminded"]; // إعدادات خاصة بكل جهاز
 const syncedFlag = uid => RN + "auth.synced." + uid; // الجهاز ده اتزامن مع الحساب ده قبل كده
 let fbAuth = null, fbDb = null;
 
@@ -27,22 +27,38 @@ if (CLOUD) {
 const kvCol = uid => fbDb.collection("users").doc(uid).collection("kv");
 
 // ================== رفع التعديلات ==================
+// أي تعديل بيتسجل هنا حتى لو الدخول لسه بيحمّل (أول ثانية بعد فتح البرنامج)، ويترفع أول ما يجهز.
+// أسامي المفاتيح اللي لسه ماترفعتش بتتحفظ كمان، عشان لو البرنامج اتقفل قبل الرفع، تترفع المرة الجاية.
 const cloudPending = new Map();
 let cloudTimer = null;
+const pendingKey = uid => RN + "auth.pending." + uid;
+function loadPendingNames(uid) { try { return JSON.parse(rawStore.get(pendingKey(uid))) || []; } catch { return []; } }
+function savePendingNames(uid, names) { try { names.length ? rawStore.set(pendingKey(uid), JSON.stringify(names)) : rawStore.remove(pendingKey(uid)); } catch {} }
+const cloudAuthReady = () => fbAuth.currentUser && fbAuth.currentUser.uid === CURRENT_UID;
 function cloudQueue(realKey, val) {
-  if (!CLOUD || !CURRENT_UID || !fbAuth.currentUser || fbAuth.currentUser.uid !== CURRENT_UID) return;
+  if (!CLOUD || !CURRENT_UID) return;
   const pre = userPrefix(CURRENT_UID);
   if (typeof realKey !== "string" || !realKey.startsWith(pre)) return;
   const name = realKey.slice(pre.length);
   if (SYNC_SKIP.includes(name)) return;
   cloudPending.set(name, val);
+  const names = loadPendingNames(CURRENT_UID);
+  if (!names.includes(name)) { names.push(name); savePendingNames(CURRENT_UID, names); }
   clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(cloudFlush, 400);
+  if (cloudAuthReady()) cloudTimer = setTimeout(cloudFlush, 400);
+}
+// بعد الدخول: نرفع أي تعديلات لسه ماترفعتش (بالقيمة الحالية اللي على الجهاز)
+function cloudQueueLeftovers(uid) {
+  const pre = userPrefix(uid);
+  loadPendingNames(uid).forEach(n => { if (!cloudPending.has(n)) cloudPending.set(n, rawStore.get(pre + n)); });
 }
 function cloudFlush() {
   clearTimeout(cloudTimer);
-  if (!cloudPending.size || !fbAuth.currentUser) return Promise.resolve();
-  const col = kvCol(fbAuth.currentUser.uid), items = [...cloudPending]; cloudPending.clear();
+  if (!cloudPending.size || !cloudAuthReady()) return Promise.resolve();
+  const uid = CURRENT_UID, col = kvCol(uid), items = [...cloudPending]; cloudPending.clear();
+  // الكتابة بتتحفظ في طابور Firebase على الجهاز فوراً (وبتترفع لما يبقى فيه نت)، فنشيلها من القائمة
+  const sent = new Set(items.map(([n]) => n));
+  savePendingNames(uid, loadPendingNames(uid).filter(n => !sent.has(n) || cloudPending.has(n)));
   const jobs = [];
   for (let i = 0; i < items.length; i += 400) {
     const b = fbDb.batch();
@@ -183,11 +199,12 @@ let cloudReloadWanted = false;
 function cloudReloadSoon() {
   const busy = () => { const a = document.activeElement; return (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || document.querySelector("dialog[open], .modal.open, .modal:not([hidden])"); };
   if (busy()) { if (!cloudReloadWanted) { cloudReloadWanted = true; document.addEventListener("focusout", () => setTimeout(() => { cloudReloadWanted = false; cloudReloadSoon(); }, 600), { once: true }); } return; }
-  // أمان: مايعملش reload أكتر من مرة كل 10 ثواني
-  let last = 0; try { last = +sessionStorage.getItem("rnCloudReload") || 0; } catch {}
-  const wait = last + 10000 - Date.now();
-  if (wait > 0) { setTimeout(cloudReloadSoon, wait); return; }
-  try { sessionStorage.setItem("rnCloudReload", String(Date.now())); } catch {}
+  // أمان: مايعملش reload أكتر من مرة كل 10 ثواني، ولو اتكرر كتير (3 مرات في دقيقتين) يبطّل ويطلب Refresh يدوي
+  let hist = []; try { hist = JSON.parse(sessionStorage.getItem("rnCloudReloads") || "[]").filter(t => Date.now() - t < 120000); } catch {}
+  if (hist.length >= 3) { if (!cloudReloadSoon.warned) { cloudReloadSoon.warned = true; toast("☁️ فيه تحديثات جت من جهاز تاني — اعمل Refresh عشان تشوفها"); } return; }
+  const wait = (hist[hist.length - 1] || 0) + 10000 - Date.now();
+  if (wait > 0) { clearTimeout(cloudReloadSoon.t); cloudReloadSoon.t = setTimeout(cloudReloadSoon, wait); return; }
+  try { sessionStorage.setItem("rnCloudReloads", JSON.stringify([...hist, Date.now()])); } catch {}
   cloudFlush().finally(() => location.reload());
 }
 if (CLOUD && CURRENT_UID) {
@@ -199,6 +216,9 @@ if (CLOUD && CURRENT_UID) {
     if (st === "pending" || st === "rejected") { showApprovalGate(fu, st); return; }
     if (isAdminUid(uid)) cloudAdminInit();
     try { if (!rawStore.get(syncedFlag(uid))) { await cloudInitialSync(uid); location.reload(); return; } } catch (e) { console.warn(e); }
+    // التعديلات اللي اتعملت قبل ما الدخول يجهز (أو قبل ما البرنامج يتقفل آخر مرة) تترفع الأول، عشان ماترجعش للقيمة القديمة
+    cloudQueueLeftovers(uid);
+    await cloudFlush();
     const pre = userPrefix(uid);
     kvCol(uid).onSnapshot(snap => {
       let changed = false;

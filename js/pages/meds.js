@@ -42,10 +42,70 @@ function medsOn(d) {
   return meds.filter(m => medActiveOn(m, d))
              .sort((a, b) => medTimeOrder(a.time) - medTimeOrder(b.time) || a.name.localeCompare(b.name, "ar"));
 }
-function medTaken(d, id) {
+// قيم السجل: "ontime" أخدته في ميعاده · "late" أخدته بس اتسجّل متأخر · "skipped" ماخدتوش (اترد عليه)
+function medMark(d, id) {
   const day = logData[MEDS_LOG]?.[d];
-  return !!(day && typeof day === "object" && day[id]);
+  return (day && typeof day === "object" && day[id]) || null;
 }
+function medTaken(d, id) {
+  const v = medMark(d, id);
+  return !!v && v !== "skipped";
+}
+function setMedMark(d, id, val) {
+  const all = (logData[MEDS_LOG] ??= {});
+  const day = (typeof all[d] === "object" && all[d]) || (all[d] = {});
+  if (val) day[id] = val; else delete day[id];
+  saveLog();
+}
+
+// --- الجرعات اللي فاتت ومحدش رد عليها (آخر 14 يوم) ---
+// مابتختفيش بعد نص الليل: بتفضل ظاهرة لحد ما ترد "أخدته" (تتحسب) أو "ماخدتوش" (تتخصم)
+const MISSED_LOOKBACK = 14;
+function missedMeds() {
+  const today = todayStr(), out = [];
+  if (!state.startDate) return out;
+  let from = addDays(today, -MISSED_LOOKBACK);
+  const ts = trackingStart("health", "meds");
+  if (ts && ts > from) from = ts;
+  for (let d = addDays(today, -1); d >= from; d = addDays(d, -1)) {
+    for (const m of medsOn(d)) if (!medMark(d, m.id)) out.push({ d, m });
+  }
+  return out;
+}
+function missedDayLabel(d) {
+  const n = daysBetween(d, todayStr());
+  return n === 1 ? "امبارح" : n === 2 ? "أول امبارح" : formatDate(d);
+}
+function missedMedsHTML() {
+  const list = missedMeds();
+  if (!list.length) return "";
+  return `
+    <section class="card ip-card mm-card">
+      <h3 class="ip-title">⏰ أدوية فاتت ومحتاجة ردّك <span class="mm-count">${list.length}</span></h3>
+      <p class="hint">الجرعات دي ماتسجّلتش في يومها. أخدتها؟ لو أيوه هتتحسب، ولو لأ هتتخصم من التزامك.</p>
+      ${list.map(({ d, m }) => `
+        <div class="mm-row">
+          <span class="md-pill">💊</span>
+          <span class="md-info">
+            <span class="md-name">${escapeHtml(m.name)}${m.dose ? ` <small>· ${escapeHtml(m.dose)}</small>` : ""}</span>
+            <span class="md-meta"><b>${missedDayLabel(d)}</b> · ${medTime(m.time).icon} ${medTime(m.time).name}</span>
+          </span>
+          <span class="mm-btns">
+            <button type="button" class="btn mm-yes" data-mm="late" data-d="${d}" data-id="${m.id}">✓ أخدته</button>
+            <button type="button" class="btn mm-no" data-mm="skipped" data-d="${d}" data-id="${m.id}">✗ ماخدتوش</button>
+          </span>
+        </div>`).join("")}
+    </section>`;
+}
+// زرار الرد شغال في أي شاشة الجزء ده ظاهر فيها (صفحة الأدوية ومهامي النهارده)
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-mm]");
+  if (!b) return;
+  const m = meds.find(x => x.id === b.dataset.id);
+  setMedMark(b.dataset.d, b.dataset.id, b.dataset.mm);
+  toast(b.dataset.mm === "late" ? `اتسجّل إنك أخدت "${m ? m.name : ""}" ${missedDayLabel(b.dataset.d)} ✓` : `اتسجّل إن "${m ? m.name : ""}" فاتك ${missedDayLabel(b.dataset.d)}`);
+  if (typeof route === "function") route();
+});
 function setMedTaken(d, id, val) {
   const all = (logData[MEDS_LOG] ??= {});
   const day = (typeof all[d] === "object" && all[d]) || (all[d] = {});
@@ -142,6 +202,10 @@ function renderMedsPage() {
     if (done === list.length) html += `<p class="md-all-done">✓ أخدت كل أدوية النهارده، ألف سلامة عليك 💙</p>`;
     $("mdToday").innerHTML = html;
   }
+  // الجرعات اللي فاتت (تحت جدول النهارده)
+  let mm = $("mdMissed");
+  if (!mm) { mm = document.createElement("div"); mm.id = "mdMissed"; $("mdToday").closest("section").after(mm); }
+  mm.innerHTML = missedMedsHTML();
 
   // اقتراحات الأسماء من الأدوية اللي اتضافت قبل كده
   const uniq = arr => [...new Set(arr.filter(Boolean))];

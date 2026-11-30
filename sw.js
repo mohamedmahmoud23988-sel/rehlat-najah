@@ -1,6 +1,6 @@
 // تشغيل البرنامج من غير نت + تثبيته كتطبيق
 // كل ما نعدّل في البرنامج بنغيّر رقم النسخة، فالموبايل ينزّل الجديد لوحده
-const VERSION = "rehlat-najah-20261129-appr1";
+const VERSION = "rehlat-najah-20261130-fix1";
 const FILES = [
   "./",
   "index.html",

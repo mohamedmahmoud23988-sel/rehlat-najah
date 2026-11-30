@@ -88,6 +88,7 @@ function importBackup(file) {
 
 // تذكير مرة واحدة في اليوم لو بقالك أسبوع من غير نسخة
 function remindBackupIfDue() {
+  if (typeof CLOUD !== "undefined" && CLOUD) return; // أونلاين: البيانات بتتحفظ على النت لوحدها، فمفيش داعي للتذكير
   if (!backupIsDue()) return;
   try {
     if (localStorage.getItem(BACKUP_REMIND_KEY) === todayStr()) return;

@@ -91,3 +91,14 @@
   .md-row { flex-wrap: wrap; }
   .md-course { order: 5; }
 }
+
+
+/* ===== الأدوية اللي فاتت ومحتاجة رد ===== */
+.mm-card { border: 2px solid #f3d9a4; background: #fffaf0; }
+.mm-count { display: inline-block; min-width: 24px; padding: 0 7px; border-radius: 12px; background: #e0a12b; color: #fff; font-size: .8rem; line-height: 24px; text-align: center; vertical-align: middle; }
+.mm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-top: 8px; border: 1px solid #f0e2c4; border-radius: 12px; background: #fff; }
+.mm-row .md-info { flex: 1 1 160px; }
+.mm-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.mm-btns .btn { padding: 7px 14px; font-size: .9rem; }
+.mm-yes { background: #1e7a46; color: #fff; }
+.mm-no { background: #fde4e4; color: #a12626; }

@@ -240,6 +240,11 @@ function renderTodayPage() {
   }).join("") || `<section class="card ip-card"><p class="md-empty">${!list.length ? "مفيش مهام لليوم ده." : "كل مهام اليوم ده اتأجلت أو اتلغت."}</p></section>`;
 
   renderMoved(list, d);
+
+  // الأدوية اللي فاتت في الأيام اللي قبل كده ومحتاجة رد (بتظهر تحت في شاشة النهارده بس)
+  let mm = $("tdMissed");
+  if (!mm) { mm = document.createElement("div"); mm.id = "tdMissed"; $("tdGroups").after(mm); }
+  mm.innerHTML = isToday && isOn("health", "meds") && typeof missedMedsHTML === "function" ? missedMedsHTML() : "";
 }
 
 function taskRow(x) {

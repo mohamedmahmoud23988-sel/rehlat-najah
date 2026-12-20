@@ -1,6 +1,6 @@
 // تشغيل البرنامج من غير نت + تثبيته كتطبيق
 // كل ما نعدّل في البرنامج بنغيّر رقم النسخة، فالموبايل ينزّل الجديد لوحده
-const VERSION = "rehlat-najah-20261220-fast-late";
+const VERSION = "rehlat-najah-20261220-fast-late2";
 const FILES = [
   "./",
   "index.html",
@@ -68,7 +68,10 @@ const FILES = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" = هات الملفات من السيرفر نفسه مش من كاش المتصفح، علشان النسخة الجديدة متتحفظش بملفات قديمة
+  e.waitUntil(caches.open(VERSION)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {

@@ -23,7 +23,9 @@ function fastDays() {
     else if (d === today) status = "today";
     else if (d < today) status = "missed";
     else status = "upcoming";
-    days.push({ date: d, status });
+    // late = يوم عدّى واتسجّل بعدها (صامه بس نسي يعلّم في وقتها)
+    const late = status === "done" && logData["religious.siyam"]?.[d] === "late";
+    days.push({ date: d, status, late });
   }
   return days;
 }
@@ -94,16 +96,17 @@ function renderFastPage() {
   }
   const nextUpcoming = days.find(d => d.status === "upcoming");
   const tag = d => ({
-    done: "✓ صمته",
+    done: d.late ? "✓ صمته (اتسجّل بعدها)" : "✓ صمته",
     today: "النهارده",
-    missed: "فاتني — لا يُعوَّض",
+    missed: "فاتني — لو صمته علّم عليه",
     upcoming: `بعد ${daysBetween(today, d.date)} يوم`,
   })[d.status];
 
   $("fsList").innerHTML = days.map(d => {
     const [, m, dd] = d.date.split("-").map(Number);
     const monthName = new Intl.DateTimeFormat("ar-EG", { month: "short" }).format(new Date(2000, m - 1, 1));
-    const canCheck = d.status === "today";
+    // النهارده، أو يوم فات ونسيت تعلّم عليه، أو يوم اتسجّل متأخر (علشان تقدر تلغيه لو غلطت)
+    const canCheck = d.status === "today" || ((d.status === "missed" || d.late) && inJourney(d.date));
     return `
     <div class="fs-row ${d.status} ${d === nextUpcoming ? "next" : ""}">
       <span class="fs-day"><b>${dd}</b><small>${monthName}</small></span>
@@ -130,8 +133,26 @@ function markFastToday() {
   celebrate(m.e, m.t);
 }
 $("fsToday").addEventListener("change", e => { if (e.target.id === "fastTodayCheck" && e.target.checked) markFastToday(); });
+// يوم فات: صامه بس نسي يعلّم عليه في وقتها
+function markFastPast(d) {
+  if (!isFastDay(d) || d >= todayStr() || !inJourney(d) || isDone("religious", "siyam", d)) return;
+  if (confirm(`هتسجّل إنك صمت يوم ${dayName(d)} ${formatDate(d)}؟`)) {
+    setDone("religious", "siyam", d, "late");
+    toast(`اتسجّل صيام ${dayName(d)} ${formatDate(d)}، ربنا يتقبّل ✓`);
+  }
+  renderFastPage();
+}
+function unmarkFastPast(d) {
+  if (logData["religious.siyam"]?.[d] !== "late") return renderFastPage();
+  if (confirm(`هتلغي تسجيل صيام يوم ${dayName(d)} ${formatDate(d)}؟`)) setDone("religious", "siyam", d, null);
+  renderFastPage();
+}
 $("fsList").addEventListener("change", e => {
-  if (e.target.dataset.date === todayStr() && e.target.checked) markFastToday();
+  const d = e.target.dataset.date;
+  if (!d) return;
+  if (d === todayStr() && e.target.checked) markFastToday();
+  else if (d < todayStr() && e.target.checked) markFastPast(d);
+  else if (d < todayStr() && !e.target.checked) unmarkFastPast(d);
   else renderFastPage();
 });
 $("fastBackBtn").addEventListener("click", () => { location.hash = "#/aspect/religious"; });

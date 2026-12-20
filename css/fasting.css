@@ -36,6 +36,7 @@
 .fs-row.missed .fs-name, .fs-row.missed .fs-day b { color: #9a9a9a; text-decoration: line-through; }
 .fs-row.missed .fs-tag { background: #fde8e6; color: #c0392b; }
 .fs-row .pr-check .bc-box { width: 32px; height: 32px; font-size: 1.1rem; }
-.fs-row.missed .bc-box, .fs-row.upcoming .bc-box { border-color: #cfd5d3; }
+.fs-row.upcoming .bc-box { border-color: #cfd5d3; }
+.fs-row.missed .bc-box { border-color: #e6a39b; border-style: dashed; cursor: pointer; }
 
 
